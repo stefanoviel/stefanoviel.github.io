@@ -1,4 +1,4 @@
-const postList = document.querySelector("#post-list");
+const postList = document.querySelector("#substack-posts");
 
 const formatDate = (date) => new Intl.DateTimeFormat("en", {
     day: "numeric",
