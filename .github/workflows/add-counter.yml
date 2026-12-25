@@ -1,0 +1,47 @@
+name: Add visitor counter to pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.html"
+      - add_counter.py
+      - .github/workflows/add-counter.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: add-visitor-counter
+
+jobs:
+  add-counter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Add the counter where it is missing
+        run: python3 add_counter.py
+      - name: Commit changes
+        id: update
+        run: |
+          git add -- '*.html'
+          if git diff --cached --quiet; then
+            echo "Every page already has the counter."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add visitor counter to new pages"
+          git pull --rebase
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Rebuild GitHub Pages
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
